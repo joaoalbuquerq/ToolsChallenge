@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: api
+  profiles:
+    default: dev
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${POSTGRES_DB:toolschallenge}
+    username: ${POSTGRES_USER:tools}
+    password: ${POSTGRES_PASSWORD:tools}
+
+---
+# Placeholder: nos testes o datasource vem do Testcontainers (@ServiceConnection).
+spring:
+  config:
+    activate:
+      on-profile: test
