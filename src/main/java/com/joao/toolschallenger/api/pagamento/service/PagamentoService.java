@@ -1,0 +1,53 @@
+package com.joao.toolschallenger.api.pagamento.service;
+
+import com.joao.toolschallenger.api.pagamento.domain.StatusTransacao;
+import com.joao.toolschallenger.api.pagamento.domain.Transacao;
+import com.joao.toolschallenger.api.pagamento.repository.TransacaoRepository;
+import com.joao.toolschallenger.api.pagamento.service.strategy.FormaPagamentoResolver;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.concurrent.ThreadLocalRandom;
+
+@Service
+public class PagamentoService {
+
+    private static final long LIMITE_NSU = 10_000_000_000L;           // 10 dígitos
+    private static final long LIMITE_CODIGO_AUTORIZACAO = 1_000_000_000L; // 9 dígitos
+
+    private final TransacaoRepository repository;
+    private final FormaPagamentoResolver formaPagamentoResolver;
+
+    public PagamentoService(TransacaoRepository repository, FormaPagamentoResolver formaPagamentoResolver) {
+        this.repository = repository;
+        this.formaPagamentoResolver = formaPagamentoResolver;
+    }
+
+    @Transactional
+    public ResultadoPagamento pagar(NovoPagamento pagamento) {
+        return repository.findByIdTransacao(pagamento.idTransacao())
+                .map(existente -> new ResultadoPagamento(existente, false))
+                .orElseGet(() -> new ResultadoPagamento(autorizar(pagamento), true));
+    }
+
+    private Transacao autorizar(NovoPagamento pagamento) {
+        formaPagamentoResolver.resolver(pagamento.tipoPagamento()).validarParcelas(pagamento.parcelas());
+
+        Transacao transacao = new Transacao(
+                pagamento.idTransacao(),
+                pagamento.cartao(),
+                pagamento.valor(),
+                pagamento.dataHora(),
+                pagamento.estabelecimento(),
+                gerarDigitos(LIMITE_NSU, 10),
+                gerarDigitos(LIMITE_CODIGO_AUTORIZACAO, 9),
+                StatusTransacao.AUTORIZADO,
+                pagamento.tipoPagamento(),
+                pagamento.parcelas());
+        return repository.save(transacao);
+    }
+
+    private static String gerarDigitos(long limite, int tamanho) {
+        return String.format("%0" + tamanho + "d", ThreadLocalRandom.current().nextLong(limite));
+    }
+}
