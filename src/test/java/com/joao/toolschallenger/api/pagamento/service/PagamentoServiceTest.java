@@ -3,6 +3,7 @@ package com.joao.toolschallenger.api.pagamento.service;
 import com.joao.toolschallenger.api.pagamento.domain.StatusTransacao;
 import com.joao.toolschallenger.api.pagamento.domain.TipoPagamento;
 import com.joao.toolschallenger.api.pagamento.domain.Transacao;
+import com.joao.toolschallenger.api.pagamento.exception.EstornoNaoPermitidoException;
 import com.joao.toolschallenger.api.pagamento.exception.ParcelasInvalidasException;
 import com.joao.toolschallenger.api.pagamento.exception.TransacaoNaoEncontradaException;
 import com.joao.toolschallenger.api.pagamento.repository.TransacaoRepository;
@@ -144,5 +145,44 @@ class PagamentoServiceTest {
 
         assertThat(resultado).isSameAs(pagina);
         verify(repository).findAll(pageable);
+    }
+
+    @Test
+    void deveCancelarComDataDoRelogioSemSalvarAoEstornarTransacaoAutorizada() {
+        Transacao autorizada = transacaoExistente();
+        when(repository.findByIdTransacao(ID_TRANSACAO)).thenReturn(Optional.of(autorizada));
+
+        Transacao resultado = service.estornar(ID_TRANSACAO);
+
+        assertThat(resultado).isSameAs(autorizada);
+        assertThat(resultado.getStatus()).isEqualTo(StatusTransacao.CANCELADO);
+        assertThat(resultado.getDataEstorno()).isEqualTo(LocalDateTime.of(2021, 5, 2, 10, 0));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void deveLancarExcecaoAoEstornarIdInexistente() {
+        when(repository.findByIdTransacao("inexistente")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.estornar("inexistente"))
+                .isInstanceOf(TransacaoNaoEncontradaException.class)
+                .hasMessage("Transação não encontrada: inexistente");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void devePropagarExcecaoSemAlterarAoEstornarTransacaoJaCancelada() {
+        Transacao cancelada = transacaoExistente();
+        LocalDateTime estornoOriginal = LocalDateTime.of(2021, 5, 1, 20, 0);
+        cancelada.estornar(estornoOriginal);
+        when(repository.findByIdTransacao(ID_TRANSACAO)).thenReturn(Optional.of(cancelada));
+
+        assertThatThrownBy(() -> service.estornar(ID_TRANSACAO))
+                .isInstanceOf(EstornoNaoPermitidoException.class)
+                .hasMessageContaining(ID_TRANSACAO)
+                .hasMessageContaining("já foi cancelada");
+        assertThat(cancelada.getStatus()).isEqualTo(StatusTransacao.CANCELADO);
+        assertThat(cancelada.getDataEstorno()).isEqualTo(estornoOriginal);
+        verify(repository, never()).save(any());
     }
 }
