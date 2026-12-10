@@ -4,6 +4,7 @@ import com.joao.toolschallenger.api.pagamento.domain.StatusTransacao;
 import com.joao.toolschallenger.api.pagamento.domain.TipoPagamento;
 import com.joao.toolschallenger.api.pagamento.domain.Transacao;
 import com.joao.toolschallenger.api.pagamento.exception.ParcelasInvalidasException;
+import com.joao.toolschallenger.api.pagamento.exception.TransacaoNaoEncontradaException;
 import com.joao.toolschallenger.api.pagamento.repository.TransacaoRepository;
 import com.joao.toolschallenger.api.pagamento.service.dto.NovoPagamento;
 import com.joao.toolschallenger.api.pagamento.service.dto.ResultadoPagamento;
@@ -17,6 +18,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -54,6 +59,12 @@ class PagamentoServiceTest {
                 "PetShop Mundo cão", tipo, parcelas);
     }
 
+    private static Transacao transacaoExistente() {
+        return new Transacao(ID_TRANSACAO, "4444********1234", new BigDecimal("500.50"), DATA_HORA,
+                "PetShop Mundo cão", "1234567890", "147258369",
+                StatusTransacao.AUTORIZADO, TipoPagamento.AVISTA, 1);
+    }
+
     @Test
     void deveCriarTransacaoAutorizadaAoPagarComIdNovo() {
         when(repository.findByIdTransacao(ID_TRANSACAO)).thenReturn(Optional.empty());
@@ -82,9 +93,7 @@ class PagamentoServiceTest {
 
     @Test
     void deveRetornarTransacaoExistenteSemSalvarAoPagarComIdRepetido() {
-        Transacao existente = new Transacao(ID_TRANSACAO, "4444********1234", new BigDecimal("500.50"), DATA_HORA,
-                "PetShop Mundo cão", "1234567890", "147258369",
-                StatusTransacao.AUTORIZADO, TipoPagamento.AVISTA, 1);
+        Transacao existente = transacaoExistente();
         when(repository.findByIdTransacao(ID_TRANSACAO)).thenReturn(Optional.of(existente));
 
         ResultadoPagamento resultado = service.pagar(novoPagamento(TipoPagamento.PARCELADO_LOJA, 3));
@@ -102,5 +111,34 @@ class PagamentoServiceTest {
                 .isInstanceOf(ParcelasInvalidasException.class)
                 .hasMessageContaining("AVISTA");
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    void deveRetornarTransacaoAoBuscarPorIdExistente() {
+        Transacao existente = transacaoExistente();
+        when(repository.findByIdTransacao(ID_TRANSACAO)).thenReturn(Optional.of(existente));
+
+        assertThat(service.buscarPorId(ID_TRANSACAO)).isSameAs(existente);
+    }
+
+    @Test
+    void deveLancarExcecaoAoBuscarPorIdInexistente() {
+        when(repository.findByIdTransacao("inexistente")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.buscarPorId("inexistente"))
+                .isInstanceOf(TransacaoNaoEncontradaException.class)
+                .hasMessage("Transação não encontrada: inexistente");
+    }
+
+    @Test
+    void deveRepassarPaginacaoEDevolverPaginaAoListar() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Transacao> pagina = new PageImpl<>(List.of(transacaoExistente()), pageable, 1);
+        when(repository.findAll(pageable)).thenReturn(pagina);
+
+        Page<Transacao> resultado = service.listar(pageable);
+
+        assertThat(resultado).isSameAs(pagina);
+        verify(repository).findAll(pageable);
     }
 }
