@@ -2,10 +2,13 @@ package com.joao.toolschallenger.api.pagamento.service;
 
 import com.joao.toolschallenger.api.pagamento.domain.StatusTransacao;
 import com.joao.toolschallenger.api.pagamento.domain.Transacao;
+import com.joao.toolschallenger.api.pagamento.exception.TransacaoNaoEncontradaException;
 import com.joao.toolschallenger.api.pagamento.repository.TransacaoRepository;
 import com.joao.toolschallenger.api.pagamento.service.dto.NovoPagamento;
 import com.joao.toolschallenger.api.pagamento.service.dto.ResultadoPagamento;
 import com.joao.toolschallenger.api.pagamento.service.strategy.FormaPagamentoResolver;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +33,17 @@ public class PagamentoService {
         return repository.findByIdTransacao(pagamento.idTransacao())
                 .map(existente -> new ResultadoPagamento(existente, false))
                 .orElseGet(() -> new ResultadoPagamento(autorizar(pagamento), true));
+    }
+
+    @Transactional(readOnly = true)
+    public Transacao buscarPorId(String idTransacao) {
+        return repository.findByIdTransacao(idTransacao)
+                .orElseThrow(() -> new TransacaoNaoEncontradaException(idTransacao));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Transacao> listar(Pageable pageable) {
+        return repository.findAll(pageable);
     }
 
     private Transacao autorizar(NovoPagamento pagamento) {
