@@ -48,6 +48,6 @@ class ParceladoStrategyTest {
     void deveRejeitarMenosDeDuasParcelasAoValidar(ParceladoStrategy strategy, int parcelas) {
         assertThatThrownBy(() -> strategy.validarParcelas(parcelas))
                 .isInstanceOf(ParcelasInvalidasException.class)
-                .hasMessage("Pagamento " + strategy.tipo() + " deve ter 2 ou mais parcelas, mas recebeu " + parcelas);
+                .hasMessage("Pagamento " + strategy.tipo().getDescricao() + " deve ter 2 ou mais parcelas, mas recebeu " + parcelas);
     }
 }

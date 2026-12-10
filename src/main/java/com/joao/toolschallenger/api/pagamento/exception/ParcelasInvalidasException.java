@@ -5,6 +5,6 @@ import com.joao.toolschallenger.api.pagamento.domain.TipoPagamento;
 public class ParcelasInvalidasException extends RuntimeException {
 
     public ParcelasInvalidasException(TipoPagamento tipo, String parcelasExigidas, int parcelasRecebidas) {
-        super("Pagamento " + tipo + " deve ter " + parcelasExigidas + ", mas recebeu " + parcelasRecebidas);
+        super("Pagamento " + tipo.getDescricao() + " deve ter " + parcelasExigidas + ", mas recebeu " + parcelasRecebidas);
     }
 }

@@ -8,6 +8,7 @@ import com.joao.toolschallenger.api.pagamento.api.dto.response.DescricaoResponse
 import com.joao.toolschallenger.api.pagamento.api.dto.response.FormaPagamentoResponse;
 import com.joao.toolschallenger.api.pagamento.api.dto.response.PagamentoResponse;
 import com.joao.toolschallenger.api.pagamento.api.dto.response.TransacaoResponse;
+import com.joao.toolschallenger.api.pagamento.api.exception.DataHoraInvalidaException;
 import com.joao.toolschallenger.api.pagamento.domain.TipoPagamento;
 import com.joao.toolschallenger.api.pagamento.domain.Transacao;
 import com.joao.toolschallenger.api.pagamento.service.dto.NovoPagamento;
@@ -17,6 +18,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 
 @Component
@@ -35,7 +37,7 @@ public class PagamentoMapper {
                 transacao.id(),
                 transacao.cartao(),
                 new BigDecimal(descricao.valor()),
-                LocalDateTime.parse(descricao.dataHora(), DATA_HORA),
+                parseDataHora(descricao.dataHora()),
                 descricao.estabelecimento(),
                 TipoPagamento.fromDescricao(formaPagamento.tipo()),
                 Integer.parseInt(formaPagamento.parcelas()));
@@ -55,5 +57,13 @@ public class PagamentoMapper {
 
         return new PagamentoResponse(new TransacaoResponse(
                 transacao.getCartao(), transacao.getIdTransacao(), descricao, formaPagamento));
+    }
+
+    private static LocalDateTime parseDataHora(String dataHora) {
+        try {
+            return LocalDateTime.parse(dataHora, DATA_HORA);
+        } catch (DateTimeParseException e) {
+            throw new DataHoraInvalidaException(dataHora);
+        }
     }
 }
