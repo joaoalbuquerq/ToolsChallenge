@@ -3,6 +3,8 @@ package com.joao.toolschallenger.api.pagamento.service;
 import com.joao.toolschallenger.api.pagamento.domain.StatusTransacao;
 import com.joao.toolschallenger.api.pagamento.domain.Transacao;
 import com.joao.toolschallenger.api.pagamento.repository.TransacaoRepository;
+import com.joao.toolschallenger.api.pagamento.service.dto.NovoPagamento;
+import com.joao.toolschallenger.api.pagamento.service.dto.ResultadoPagamento;
 import com.joao.toolschallenger.api.pagamento.service.strategy.FormaPagamentoResolver;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

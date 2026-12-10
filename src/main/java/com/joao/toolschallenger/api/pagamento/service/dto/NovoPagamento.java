@@ -1,4 +1,4 @@
-package com.joao.toolschallenger.api.pagamento.service;
+package com.joao.toolschallenger.api.pagamento.service.dto;
 
 import com.joao.toolschallenger.api.pagamento.domain.TipoPagamento;
 
