@@ -1,5 +1,6 @@
 package com.joao.toolschallenger.api.pagamento.domain;
 
+import com.joao.toolschallenger.api.pagamento.exception.EstornoNaoPermitidoException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -12,6 +13,7 @@ import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Table(name = "transacao")
@@ -77,6 +79,15 @@ public class Transacao {
         this.status = status;
         this.tipoPagamento = tipoPagamento;
         this.parcelas = parcelas;
+    }
+
+    public void estornar(LocalDateTime dataEstorno) {
+        Objects.requireNonNull(dataEstorno, "dataEstorno é obrigatória");
+        if (status != StatusTransacao.AUTORIZADO) {
+            throw new EstornoNaoPermitidoException(idTransacao, status);
+        }
+        this.status = StatusTransacao.CANCELADO;
+        this.dataEstorno = dataEstorno;
     }
 
     public Long getId() {
