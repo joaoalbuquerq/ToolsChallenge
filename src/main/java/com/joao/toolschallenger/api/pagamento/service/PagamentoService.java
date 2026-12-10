@@ -12,6 +12,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -22,10 +24,13 @@ public class PagamentoService {
 
     private final TransacaoRepository repository;
     private final FormaPagamentoResolver formaPagamentoResolver;
+    private final Clock clock;
 
-    public PagamentoService(TransacaoRepository repository, FormaPagamentoResolver formaPagamentoResolver) {
+    public PagamentoService(TransacaoRepository repository, FormaPagamentoResolver formaPagamentoResolver,
+                            Clock clock) {
         this.repository = repository;
         this.formaPagamentoResolver = formaPagamentoResolver;
+        this.clock = clock;
     }
 
     @Transactional
@@ -33,6 +38,13 @@ public class PagamentoService {
         return repository.findByIdTransacao(pagamento.idTransacao())
                 .map(existente -> new ResultadoPagamento(existente, false))
                 .orElseGet(() -> new ResultadoPagamento(autorizar(pagamento), true));
+    }
+
+    @Transactional
+    public Transacao estornar(String idTransacao) {
+        Transacao transacao = buscarPorId(idTransacao);
+        transacao.estornar(LocalDateTime.now(clock));
+        return transacao;
     }
 
     @Transactional(readOnly = true)

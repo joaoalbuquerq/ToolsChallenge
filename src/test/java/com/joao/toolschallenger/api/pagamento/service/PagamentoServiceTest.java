@@ -24,7 +24,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -41,6 +44,7 @@ class PagamentoServiceTest {
 
     private static final String ID_TRANSACAO = "100023568900001";
     private static final LocalDateTime DATA_HORA = LocalDateTime.of(2021, 5, 1, 18, 30);
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2021-05-02T13:00:00Z"), ZoneId.of("America/Sao_Paulo"));
 
     @Mock
     private TransacaoRepository repository;
@@ -51,7 +55,7 @@ class PagamentoServiceTest {
     void setUp() {
         FormaPagamentoResolver resolver = new FormaPagamentoResolver(List.of(
                 new AVistaStrategy(), new ParceladoLojaStrategy(), new ParceladoEmissorStrategy()));
-        service = new PagamentoService(repository, resolver);
+        service = new PagamentoService(repository, resolver, CLOCK);
     }
 
     private static NovoPagamento novoPagamento(TipoPagamento tipo, int parcelas) {
