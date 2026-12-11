@@ -1,5 +1,6 @@
 # 💳 ToolsChallenge — API de Pagamentos
 
+[![CI](https://github.com/joaoalbuquerq/ToolsChallenge/actions/workflows/ci.yml/badge.svg)](https://github.com/joaoalbuquerq/ToolsChallenge/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql)
